@@ -33,13 +33,15 @@ public class AdManager : MonoBehaviour
     // Cihaz ID'si, logcat'te UMP'nin yazdığı "addTestDeviceHashedId(...)" satırından alınır.
     private static readonly List<string> TEST_DEVICE_IDS = new List<string>
     {
-        // "CIHAZ_ID_BURAYA",
+        "F1D85DFFB8274A043BD81E04E9FD25F6",
     };
 #endif
 
 #if DEVELOPMENT_BUILD
     // true: UMP rıza akışı cihaz AB'deymiş (EEA) gibi test edilir. Yalnızca development build'de derlenir.
     private static readonly bool DEBUG_FORCE_EEA = false;
+    // true: uygulama açılışında (Update'ten önce) kaydedilmiş UMP rızası sıfırlanır. Yalnızca development build.
+    private static readonly bool DEBUG_RESET_CONSENT_ON_START = false;
 #endif
 
     private RewardedAd rewardedAd;
@@ -130,12 +132,16 @@ public class AdManager : MonoBehaviour
 
     private void Start()
     {
+        initialConsentFlowStarted = true;
         RequestConsentInfoUpdate();
     }
 
     private void OnApplicationPause(bool paused)
     {
         if (paused) return;
+
+        // Rıza alınamadığı için reklamlar başlatılamadıysa (ör. offline açılış) akış yeniden denenir.
+        RetryConsentFlowIfNeeded();
 
         // Arka plandan dönüş: yüklenmemiş reklamlar için yükleme (hazır / yükleniyor / gösteriliyor ise atlanır).
         StartLoad(AdFormat.Rewarded);
@@ -145,8 +151,42 @@ public class AdManager : MonoBehaviour
 
     // ─── UMP / GDPR ───────────────────────────────────────────────
 
+    // AUDIT 1.21 — Google'ın önerdiği sıra: Update → (gerekirse) rıza formu → CanRequestAds ise MobileAds.Initialize.
+    // Önceki oturumdan rıza varsa Update beklenmeden paralel başlatılır.
+
+    // Rıza akışı bittiğinde (form kapandı ya da Update hata verdi) ana thread'de tetiklenir.
+    public static event Action OnConsentFlowFinished;
+
+    private const float CONSENT_RETRY_MIN_INTERVAL = 30f;
+    private bool consentFlowRunning = false;
+    // Android'de OnApplicationPause(false) açılışta Start'tan önce gelir; ilk akış Start'ta başlar.
+    private bool initialConsentFlowStarted = false;
+    private float lastConsentAttemptTime = -999f;
+#if DEVELOPMENT_BUILD
+    private bool consentResetDone = false;
+#endif
+
     private void RequestConsentInfoUpdate()
     {
+        // Aynı anda tek rıza akışı (iki akış formu iki kez açıyor ve GMA "dismiss callback is null" veriyor).
+        if (consentFlowRunning)
+        {
+            Debug.Log("[AdManager] consent flow already running, skipped");
+            return;
+        }
+
+        consentFlowRunning = true;
+        lastConsentAttemptTime = Time.realtimeSinceStartup;
+
+#if DEVELOPMENT_BUILD
+        if (DEBUG_RESET_CONSENT_ON_START && !consentResetDone)
+        {
+            consentResetDone = true;
+            ConsentInformation.Reset();
+            Debug.Log("[AdManager] consent reset (DEBUG_RESET_CONSENT_ON_START)");
+        }
+#endif
+
         ConsentRequestParameters requestParameters = new ConsentRequestParameters();
 
 #if DEVELOPMENT_BUILD
@@ -160,25 +200,67 @@ public class AdManager : MonoBehaviour
         }
 #endif
 
+        Debug.Log("[AdManager] consent update requested");
+
         ConsentInformation.Update(requestParameters, (FormError updateError) => RunOnMainThread(() =>
         {
             if (updateError != null)
             {
-                Debug.LogError("Consent update error: " + updateError.Message);
-                Initialize();
+                Debug.LogWarning("[AdManager] consent update fail: " + updateError.Message);
+                FinishConsentFlow("update failed");
                 return;
             }
 
-            Initialize();
+            bool formRequired = ConsentInformation.ConsentStatus == ConsentStatus.Required;
+            Debug.Log($"[AdManager] consent update ok, status={ConsentInformation.ConsentStatus}, " +
+                      (formRequired ? "form shown" : "form not required"));
 
             ConsentForm.LoadAndShowConsentFormIfRequired((FormError showError) => RunOnMainThread(() =>
             {
                 if (showError != null)
-                    Debug.LogError("Consent form error: " + showError.Message);
+                    Debug.LogWarning("[AdManager] consent form error: " + showError.Message);
+                else
+                    Debug.Log($"[AdManager] consent form done, status={ConsentInformation.ConsentStatus}");
 
-                Initialize();
+                FinishConsentFlow("form done");
             }));
         }));
+
+        // Önceki oturumdan kalan rıza ile Update'i beklemeden paralel başlatma.
+        InitializeIfConsentAllows("previous session");
+    }
+
+    private void FinishConsentFlow(string stage)
+    {
+        consentFlowRunning = false;
+        InitializeIfConsentAllows(stage);
+        OnConsentFlowFinished?.Invoke();
+    }
+
+    private void InitializeIfConsentAllows(string stage)
+    {
+        bool canRequestAds = ConsentInformation.CanRequestAds();
+        Debug.Log($"[AdManager] canRequestAds={canRequestAds} ({stage})");
+
+        if (!canRequestAds)
+        {
+            if (!isInitialized)
+                Debug.Log($"[AdManager] initialize skipped: consent not obtained ({stage})");
+            return;
+        }
+
+        Initialize();
+    }
+
+    // Reklamlar henüz başlatılamadıysa rıza akışını yeniden dener (en fazla 30 sn'de bir).
+    private void RetryConsentFlowIfNeeded()
+    {
+        if (!initialConsentFlowStarted) return;
+        if (isInitialized || consentFlowRunning) return;
+        if (Time.realtimeSinceStartup - lastConsentAttemptTime < CONSENT_RETRY_MIN_INTERVAL) return;
+
+        Debug.Log("[AdManager] consent retry");
+        RequestConsentInfoUpdate();
     }
 
     public void ShowPrivacyOptionsForm()
@@ -199,6 +281,8 @@ public class AdManager : MonoBehaviour
     {
         if (isInitialized) return;
         isInitialized = true;
+
+        Debug.Log("[AdManager] initialize started");
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
   #if DEVELOPMENT_BUILD
@@ -236,6 +320,7 @@ public class AdManager : MonoBehaviour
     {
         if (!adsInitialized)
         {
+            RetryConsentFlowIfNeeded();
             LogInitDiagnostics(format);
             return;
         }
@@ -247,7 +332,9 @@ public class AdManager : MonoBehaviour
     {
         if (!isInitialized)
         {
-            Debug.LogWarning($"[AdManager] RequestLoad({format}): MobileAds.Initialize henüz çağrılmadı (UMP bekleniyor).");
+            Debug.LogWarning($"[AdManager] RequestLoad({format}): MobileAds.Initialize henüz çağrılmadı " +
+                             $"(consentFlowRunning={consentFlowRunning}, canRequestAds={ConsentInformation.CanRequestAds()}, " +
+                             $"status={ConsentInformation.ConsentStatus}).");
             return;
         }
 
