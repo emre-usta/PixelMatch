@@ -70,6 +70,11 @@ public class AdManager : MonoBehaviour
     private bool isShowingInterstitial = false;
     private bool isShowingRewardedInterstitial = false;
 
+    // Tam ekran reklam gösteriliyor (Show() öncesinden kapanış/geç ödül beklemesi sonuna kadar).
+    // Reklam açılırken gelen uygulama pause/focus olayları oyunu otomatik duraklatmamalı (AUDIT 1.19).
+    public bool IsShowingFullScreenAd =>
+        isShowingRewarded || isShowingInterstitial || isShowingRewardedInterstitial;
+
     public bool IsRewardedReady => rewardedAd != null && rewardedAd.CanShowAd();
     public bool IsInterstitialReady => interstitialAd != null && interstitialAd.CanShowAd();
     public bool IsRewardedInterstitialReady => rewardedInterstitialAd != null && rewardedInterstitialAd.CanShowAd();

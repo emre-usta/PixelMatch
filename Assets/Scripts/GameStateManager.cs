@@ -119,6 +119,33 @@ public class GameStateManager : MonoBehaviour
         Debug.LogWarning("[DC] Btn_Restart not found under panelPause");
     }
 
+    // ─── ARKA PLAN (AUDIT 1.19) ───────────────────────────────────
+    // Oyun Playing iken uygulama arka plana alınırsa ya da odak kaybederse otomatik Pause.
+    // Dönüşte otomatik Resume yok; oyuncu pause panelinden devam eder.
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused) TryAutoPause();
+    }
+
+#if !UNITY_EDITOR
+    // Editörde Game görünümü dışına tıklamak oyunu duraklatmasın diye yalnızca build'de.
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus) TryAutoPause();
+    }
+#endif
+
+    private void TryAutoPause()
+    {
+        if (CurrentState != GameState.Playing) return;
+
+        // Tam ekran reklam açılırken gelen pause/focus olayları: reklamdan dönüşte pause paneli açılmamalı.
+        if (AdManager.Instance != null && AdManager.Instance.IsShowingFullScreenAd) return;
+
+        PauseGame();
+    }
+
     public void PauseGame()
     {
         if (CurrentState != GameState.Playing || losePending) return;
