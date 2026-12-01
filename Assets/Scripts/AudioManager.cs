@@ -57,12 +57,17 @@ public class AudioManager : MonoBehaviour
 
     private void OnEnable()
     {
+        // Awake'te kendini yok eden kopya abone olmaz (AUDIT 1.10).
+        if (Instance != this) return;
+
         SceneManager.sceneLoaded += OnSceneLoaded;
         SubscribeToEvents();
     }
 
     private void OnDisable()
     {
+        if (Instance != this) return;
+
         SceneManager.sceneLoaded -= OnSceneLoaded;
         UnsubscribeFromEvents();
     }

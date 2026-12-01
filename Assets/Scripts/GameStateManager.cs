@@ -58,11 +58,6 @@ public class GameStateManager : MonoBehaviour
         }
     }
 
-    private void OnDestroy()
-    {
-        GameEvents.ClearAllEvents();
-    }
-
     public void OnGridReady()
     {
         gridReady = true;
