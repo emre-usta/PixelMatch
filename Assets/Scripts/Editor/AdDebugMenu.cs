@@ -25,5 +25,25 @@ public static class AdDebugMenu
         GoogleMobileAds.Ump.Api.ConsentInformation.Reset();
         Debug.Log("[AdDebugMenu] UMP consent reset. Akışı tekrar görmek için Play modunu yeniden başlat.");
     }
+
+    // Arka plana alınmayı taklit eder (AUDIT 1.19): Level1'de GameStateManager.OnApplicationPause(true).
+    [MenuItem("PixelMatch/Debug/Simulate app pause (Level1)")]
+    private static void SimulateAppPause()
+    {
+        if (!EditorApplication.isPlaying)
+        {
+            Debug.LogWarning("[AdDebugMenu] Yalnızca Play modunda kullanılabilir.");
+            return;
+        }
+
+        if (GameStateManager.Instance == null)
+        {
+            Debug.LogWarning("[AdDebugMenu] GameStateManager yok (Level1 açık değil).");
+            return;
+        }
+
+        GameStateManager.Instance.SendMessage("OnApplicationPause", true);
+        Debug.Log($"[AdDebugMenu] OnApplicationPause(true) gönderildi, state={GameStateManager.Instance.CurrentState}");
+    }
 }
 #endif
