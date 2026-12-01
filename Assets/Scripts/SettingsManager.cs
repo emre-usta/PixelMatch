@@ -74,6 +74,10 @@ public class SettingsManager : MonoBehaviour
         Instance = this;
     }
 
+    // Rıza akışı bitince gizlilik butonunun görünürlüğü yenilenir (ilk açılışta durum henüz belli değildir).
+    private void OnEnable() => AdManager.OnConsentFlowFinished += UpdatePrivacyButton;
+    private void OnDisable() => AdManager.OnConsentFlowFinished -= UpdatePrivacyButton;
+
     private void Start()
     {
         float bgm = PlayerPrefs.GetFloat(KEY_BGM, 0.5f);

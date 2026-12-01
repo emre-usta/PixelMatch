@@ -12,5 +12,18 @@ public static class AdDebugMenu
         SessionState.SetBool(AdManager.DebugRewardedNoRewardKey, true);
         Debug.Log("[AdDebugMenu] Bir sonraki ShowRewarded çağrısı 'ödülsüz kapandı' olarak simüle edilecek (tek seferlik).");
     }
+
+    [MenuItem("PixelMatch/Debug Ads/Reset UMP consent")]
+    private static void ResetUmpConsent()
+    {
+        if (!EditorApplication.isPlaying)
+        {
+            Debug.LogWarning("[AdDebugMenu] UMP rızası yalnızca Play modunda sıfırlanabilir.");
+            return;
+        }
+
+        GoogleMobileAds.Ump.Api.ConsentInformation.Reset();
+        Debug.Log("[AdDebugMenu] UMP consent reset. Akışı tekrar görmek için Play modunu yeniden başlat.");
+    }
 }
 #endif
