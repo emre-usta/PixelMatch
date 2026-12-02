@@ -27,6 +27,11 @@ public class TimerController : MonoBehaviour
         Instance = this;
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     private void OnEnable()
     {
         GameEvents.OnGameStarted += HandleGameStarted;

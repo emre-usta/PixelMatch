@@ -17,12 +17,18 @@ public class PowerUpManager : MonoBehaviour
         Instance = this;
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     // ─── ENVANTER ─────────────────────────────────────────────────
 
     public int GetCount(PowerUpType type)
         => PlayerPrefs.GetInt(GetKey(type), 0);
 
-    public void AddPowerUp(PowerUpType type, int amount = 1)
+    // Instance gerektirmeden envantere ekler (ör. MainMenu'de, PowerUpManager yokken).
+    public static void Grant(PowerUpType type, int amount = 1)
     {
         string key = GetKey(type);
         int newCount = Mathf.Min(PlayerPrefs.GetInt(key, 0) + amount, MAX_COUNT);
@@ -30,6 +36,8 @@ public class PowerUpManager : MonoBehaviour
         PlayerPrefs.Save();
         PowerUpUI.Instance?.UpdateUI();
     }
+
+    public void AddPowerUp(PowerUpType type, int amount = 1) => Grant(type, amount);
 
     public bool TryUsePowerUp(PowerUpType type)
     {
@@ -51,7 +59,7 @@ public class PowerUpManager : MonoBehaviour
         return true;
     }
 
-    private string GetKey(PowerUpType type) => type switch
+    private static string GetKey(PowerUpType type) => type switch
     {
         PowerUpType.XRay => KEY_REVEAL,
         PowerUpType.MindFreeze => KEY_HINT,

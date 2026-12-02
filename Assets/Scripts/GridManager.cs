@@ -47,6 +47,11 @@ public class GridManager : MonoBehaviour
         Instance = this;
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     private void OnEnable()
     {
         GameEvents.OnCardRevealed += HandleCardRevealed;

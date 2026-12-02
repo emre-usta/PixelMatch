@@ -168,7 +168,7 @@ public class DailyChallengeManager : MonoBehaviour
         AdManager.Instance?.ShowRewardedInterstitialIfReady(
             onSuccess: () =>
             {
-                PowerUpManager.Instance?.AddPowerUp(PowerUpType.TimeFreeze);
+                PowerUpManager.Grant(PowerUpType.TimeFreeze);
                 LaunchDailyChallenge();
             },
             onSkipped: () =>

@@ -3,6 +3,7 @@
     "com.google.ads.mobile": "11.2.0",
     "com.google.play.appupdate": "1.8.5",
     "com.google.play.review": "1.8.4",
+    "com.ivanmurzak.unity.mcp": "1.11.3",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.collab-proxy": "2.9.3",
     "com.unity.device-simulator.devices": "1.0.1",
@@ -10,6 +11,7 @@
     "com.unity.ide.rider": "3.0.38",
     "com.unity.ide.visualstudio": "2.0.22",
     "com.unity.inputsystem": "1.7.0",
+    "com.unity.memoryprofiler": "1.2.1",
     "com.unity.render-pipelines.universal": "14.0.11",
     "com.unity.test-framework": "1.1.33",
     "com.unity.textmeshpro": "3.0.6",
@@ -47,8 +49,7 @@
     "com.unity.modules.video": "1.0.0",
     "com.unity.modules.vr": "1.0.0",
     "com.unity.modules.wind": "1.0.0",
-    "com.unity.modules.xr": "1.0.0",
-    "com.ivanmurzak.unity.mcp": "1.11.3"
+    "com.unity.modules.xr": "1.0.0"
   },
   "scopedRegistries": [
     {
