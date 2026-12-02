@@ -35,6 +35,11 @@ public class AdRewardPopup : MonoBehaviour
         if (popupPanel != null) popupPanel.SetActive(false);
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     // ─── POWERUP ──────────────────────────────────────────────────
 
     public void ShowForPowerUp(PowerUpType type, System.Action onSuccess)

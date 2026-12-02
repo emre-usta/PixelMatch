@@ -20,6 +20,11 @@ public class ComboEffectManager : MonoBehaviour
         Instance = this;
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     private void Start()
     {
         if (flashOverlay != null) flashOverlay.gameObject.SetActive(false);

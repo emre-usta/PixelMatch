@@ -45,6 +45,11 @@ public class TutorialManager : MonoBehaviour
         Instance = this;
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     private void Start()
     {
         if (GameSession.IsSource(SessionSource.DailyChallenge) ||

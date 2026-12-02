@@ -74,6 +74,11 @@ public class SettingsManager : MonoBehaviour
         Instance = this;
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     // Rıza akışı bitince gizlilik butonunun görünürlüğü yenilenir (ilk açılışta durum henüz belli değildir).
     private void OnEnable() => AdManager.OnConsentFlowFinished += UpdatePrivacyButton;
     private void OnDisable() => AdManager.OnConsentFlowFinished -= UpdatePrivacyButton;
