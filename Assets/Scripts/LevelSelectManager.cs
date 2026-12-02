@@ -66,6 +66,11 @@ public class LevelSelectManager : MonoBehaviour
         Instance = this;
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.Escape))

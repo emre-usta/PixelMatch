@@ -46,6 +46,11 @@ public class DailyChallengeManager : MonoBehaviour
         Instance = this;
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     private void Start()
     {
         GenerateDailyConfig();
